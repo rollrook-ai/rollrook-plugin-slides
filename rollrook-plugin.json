@@ -1,0 +1,1187 @@
+{
+  "id": "rollrook.slides",
+  "name": "Slides",
+  "version": "1.0.0",
+  "description": "Slide decks the assistant makes from your content, with charts, pictures and animation, shown in RollRook's theme, presented full screen and saved as PDF.",
+  "publisher": "rollrook",
+  "icon": "icon.svg",
+  "views": [
+    {
+      "id": "page",
+      "slot": "sidebar",
+      "entry": "page.html",
+      "title": "Slides",
+      "icon": "icon.svg"
+    },
+    {
+      "id": "worker",
+      "slot": "background",
+      "entry": "background.html"
+    }
+  ],
+  "permissions": [
+    "raven"
+  ],
+  "minRollRook": "0.7.5",
+  "repository": "https://github.com/rollrook-ai/rollrook-plugin-slides",
+  "contributes": {
+    "raven": {
+      "tools": [
+        {
+          "name": "list_decks",
+          "description": "List the decks in the Slides list with their ids, slide counts and groups, and the groups. Call it first to find a deck's id.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "description": "A group's id, or its exact name."
+              },
+              "include_archived": {
+                "type": "boolean",
+                "description": "Include the decks in History. Defaults to false."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "list_archived",
+          "description": "List the decks in History, the archived ones, newest first.",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "read_deck",
+          "description": "Read a deck: its theme, pictures, and every slide's fields in order, with ids. A slide's own html, css and js are cut short here; read_slide gives them whole.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck"
+            ]
+          }
+        },
+        {
+          "name": "read_slide",
+          "description": "Read one slide whole, including its own html, css and js.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "slide": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "description": "The slide's id, or its number from 1."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "slide"
+            ]
+          }
+        },
+        {
+          "name": "current_slide",
+          "description": "What the Slides page shows now: the deck, the slide number, whether it is presenting, and that slide's fields.",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "create_deck",
+          "description": "Make a deck from an outline, with up to 40 slides. Slides with long custom html are better added one at a time with add_slide afterwards. The result offers the user a button to open it.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string",
+                "description": "Put it straight into this group: a group's id or exact name."
+              },
+              "accent": {
+                "type": "string",
+                "enum": [
+                  "ink",
+                  "iris",
+                  "ocean",
+                  "jade",
+                  "rose",
+                  "plum"
+                ],
+                "description": "The deck's accent; each has a tone for the light and the dark theme. ink is plain black or white."
+              },
+              "typeface": {
+                "type": "string",
+                "enum": [
+                  "sans",
+                  "serif",
+                  "rounded",
+                  "mono"
+                ]
+              },
+              "css": {
+                "type": "string",
+                "description": "CSS for every slide of the deck, using the slide variables."
+              },
+              "slides": {
+                "type": "array",
+                "maxItems": 40,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "layout": {
+                      "type": "string",
+                      "enum": [
+                        "title",
+                        "section",
+                        "bullets",
+                        "two_column",
+                        "big_number",
+                        "chart",
+                        "image",
+                        "quote",
+                        "code",
+                        "custom"
+                      ],
+                      "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Plain text; **bold**, *italic* and `code` work, as in every text field."
+                    },
+                    "subtitle": {
+                      "type": "string",
+                      "description": "A line under the title."
+                    },
+                    "body": {
+                      "type": "string",
+                      "description": "Paragraphs, split by a blank line."
+                    },
+                    "bullets": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "description": "One short line each; four to six read best."
+                    },
+                    "columns": {
+                      "type": "array",
+                      "maxItems": 3,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "heading": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "bullets": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "description": "Two or three columns for two_column."
+                    },
+                    "number": {
+                      "type": "string",
+                      "description": "The big number's figure as written, such as 48%, $2.4M or 3x."
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "What the big number counts; on a section slide, the small line above its title."
+                    },
+                    "chart": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The chart for the chart layout, drawn in the deck's theme.",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "column",
+                            "bar",
+                            "line",
+                            "area",
+                            "donut",
+                            "pie"
+                          ]
+                        },
+                        "labels": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "series": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "values": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "description": "One number per label."
+                              }
+                            },
+                            "required": [
+                              "values"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "donut and pie draw the first series."
+                        },
+                        "prefix": {
+                          "type": "string",
+                          "description": "Before each value, such as $."
+                        },
+                        "suffix": {
+                          "type": "string",
+                          "description": "After each value, such as % or M."
+                        },
+                        "highlight": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "One label to draw in the accent, the rest quieter."
+                        }
+                      },
+                      "required": [
+                        "labels",
+                        "series"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "image": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "A picture's asset id from add_asset."
+                    },
+                    "image_fit": {
+                      "type": "string",
+                      "enum": [
+                        "cover",
+                        "contain"
+                      ],
+                      "description": "cover fills the space, cropping; contain shows it whole."
+                    },
+                    "image_side": {
+                      "type": "string",
+                      "enum": [
+                        "full",
+                        "left",
+                        "right"
+                      ],
+                      "description": "full puts the text over the picture at the bottom; left or right splits the slide."
+                    },
+                    "caption": {
+                      "type": "string",
+                      "description": "A short line under a chart, picture or code."
+                    },
+                    "quote": {
+                      "type": "string",
+                      "description": "The quotation, without quotation marks."
+                    },
+                    "attribution": {
+                      "type": "string",
+                      "description": "Who said it."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Source code, shown in the deck's monospaced type with light highlighting."
+                    },
+                    "language": {
+                      "type": "string",
+                      "description": "The code's language, shown in its corner."
+                    },
+                    "html": {
+                      "type": "string",
+                      "description": "The slide's own markup, on a 1920 by 1080 canvas: the whole slide for custom, added under the layout otherwise. Use the slide's CSS variables, never fixed black or white. Pictures by src=\"asset:<id>\". Nothing loads from the network."
+                    },
+                    "css": {
+                      "type": "string",
+                      "description": "CSS for this slide only."
+                    },
+                    "js": {
+                      "type": "string",
+                      "description": "Script for this slide, run after its markup in a sandbox with no network. window.slide has is_still (true in thumbnails and the PDF: draw the final frame at once), scheme, color(name) and on_scheme(handler) for redrawing a canvas when the theme changes."
+                    },
+                    "notes": {
+                      "type": "string",
+                      "description": "Speaker notes, shown under the slide and never on it."
+                    },
+                    "transition": {
+                      "type": "string",
+                      "enum": [
+                        "fade",
+                        "slide",
+                        "zoom",
+                        "none"
+                      ],
+                      "description": "How the slide comes in while presenting. fade by default."
+                    },
+                    "accent": {
+                      "type": "boolean",
+                      "description": "Draw the slide on the deck's accent color, for a title or a section break."
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          }
+        },
+        {
+          "name": "rename_deck",
+          "description": "Rename a deck.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "title"
+            ]
+          }
+        },
+        {
+          "name": "set_theme",
+          "description": "Change a deck's accent, typeface or deck-wide CSS. Slides always follow RollRook's light or dark theme: black on white, or white on black.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "accent": {
+                "type": "string",
+                "enum": [
+                  "ink",
+                  "iris",
+                  "ocean",
+                  "jade",
+                  "rose",
+                  "plum"
+                ],
+                "description": "The deck's accent; each has a tone for the light and the dark theme. ink is plain black or white."
+              },
+              "typeface": {
+                "type": "string",
+                "enum": [
+                  "sans",
+                  "serif",
+                  "rounded",
+                  "mono"
+                ]
+              },
+              "css": {
+                "type": "string",
+                "description": "CSS for every slide of the deck, using the slide variables."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck"
+            ]
+          }
+        },
+        {
+          "name": "delete_deck",
+          "description": "Delete a deck, its slides and pictures for good. To put a deck away, archive_deck it instead.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck"
+            ]
+          },
+          "confirm": true
+        },
+        {
+          "name": "archive_deck",
+          "description": "Move a deck to History, out of the list. Nothing is deleted; restore_deck brings it back.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck"
+            ]
+          }
+        },
+        {
+          "name": "restore_deck",
+          "description": "Bring a deck back from History into the list.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck"
+            ]
+          }
+        },
+        {
+          "name": "add_slide",
+          "description": "Add one slide to a deck.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The slide number it takes, from 1; the end by default."
+              },
+              "slide": {
+                "type": "object",
+                "properties": {
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "section",
+                      "bullets",
+                      "two_column",
+                      "big_number",
+                      "chart",
+                      "image",
+                      "quote",
+                      "code",
+                      "custom"
+                    ],
+                    "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Plain text; **bold**, *italic* and `code` work, as in every text field."
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "A line under the title."
+                  },
+                  "body": {
+                    "type": "string",
+                    "description": "Paragraphs, split by a blank line."
+                  },
+                  "bullets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 12,
+                    "description": "One short line each; four to six read best."
+                  },
+                  "columns": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "heading": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "bullets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "Two or three columns for two_column."
+                  },
+                  "number": {
+                    "type": "string",
+                    "description": "The big number's figure as written, such as 48%, $2.4M or 3x."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "What the big number counts; on a section slide, the small line above its title."
+                  },
+                  "chart": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The chart for the chart layout, drawn in the deck's theme.",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "column",
+                          "bar",
+                          "line",
+                          "area",
+                          "donut",
+                          "pie"
+                        ]
+                      },
+                      "labels": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "maxItems": 24
+                      },
+                      "series": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "values": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "description": "One number per label."
+                            }
+                          },
+                          "required": [
+                            "values"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "donut and pie draw the first series."
+                      },
+                      "prefix": {
+                        "type": "string",
+                        "description": "Before each value, such as $."
+                      },
+                      "suffix": {
+                        "type": "string",
+                        "description": "After each value, such as % or M."
+                      },
+                      "highlight": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "One label to draw in the accent, the rest quieter."
+                      }
+                    },
+                    "required": [
+                      "labels",
+                      "series"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "image": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "A picture's asset id from add_asset."
+                  },
+                  "image_fit": {
+                    "type": "string",
+                    "enum": [
+                      "cover",
+                      "contain"
+                    ],
+                    "description": "cover fills the space, cropping; contain shows it whole."
+                  },
+                  "image_side": {
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "left",
+                      "right"
+                    ],
+                    "description": "full puts the text over the picture at the bottom; left or right splits the slide."
+                  },
+                  "caption": {
+                    "type": "string",
+                    "description": "A short line under a chart, picture or code."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "The quotation, without quotation marks."
+                  },
+                  "attribution": {
+                    "type": "string",
+                    "description": "Who said it."
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Source code, shown in the deck's monospaced type with light highlighting."
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "The code's language, shown in its corner."
+                  },
+                  "html": {
+                    "type": "string",
+                    "description": "The slide's own markup, on a 1920 by 1080 canvas: the whole slide for custom, added under the layout otherwise. Use the slide's CSS variables, never fixed black or white. Pictures by src=\"asset:<id>\". Nothing loads from the network."
+                  },
+                  "css": {
+                    "type": "string",
+                    "description": "CSS for this slide only."
+                  },
+                  "js": {
+                    "type": "string",
+                    "description": "Script for this slide, run after its markup in a sandbox with no network. window.slide has is_still (true in thumbnails and the PDF: draw the final frame at once), scheme, color(name) and on_scheme(handler) for redrawing a canvas when the theme changes."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": "Speaker notes, shown under the slide and never on it."
+                  },
+                  "transition": {
+                    "type": "string",
+                    "enum": [
+                      "fade",
+                      "slide",
+                      "zoom",
+                      "none"
+                    ],
+                    "description": "How the slide comes in while presenting. fade by default."
+                  },
+                  "accent": {
+                    "type": "boolean",
+                    "description": "Draw the slide on the deck's accent color, for a title or a section break."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "slide"
+            ]
+          }
+        },
+        {
+          "name": "update_slide",
+          "description": "Change some of a slide's fields; the fields left out stay. null clears a field.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "slide": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "description": "The slide's id, or its number from 1."
+              },
+              "layout": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "section",
+                  "bullets",
+                  "two_column",
+                  "big_number",
+                  "chart",
+                  "image",
+                  "quote",
+                  "code",
+                  "custom"
+                ],
+                "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
+              },
+              "title": {
+                "type": "string",
+                "description": "Plain text; **bold**, *italic* and `code` work, as in every text field."
+              },
+              "subtitle": {
+                "type": "string",
+                "description": "A line under the title."
+              },
+              "body": {
+                "type": "string",
+                "description": "Paragraphs, split by a blank line."
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "description": "One short line each; four to six read best."
+              },
+              "columns": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "heading": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "bullets": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "Two or three columns for two_column."
+              },
+              "number": {
+                "type": "string",
+                "description": "The big number's figure as written, such as 48%, $2.4M or 3x."
+              },
+              "label": {
+                "type": "string",
+                "description": "What the big number counts; on a section slide, the small line above its title."
+              },
+              "chart": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The chart for the chart layout, drawn in the deck's theme.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "column",
+                      "bar",
+                      "line",
+                      "area",
+                      "donut",
+                      "pie"
+                    ]
+                  },
+                  "labels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 24
+                  },
+                  "series": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "description": "One number per label."
+                        }
+                      },
+                      "required": [
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "donut and pie draw the first series."
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "description": "Before each value, such as $."
+                  },
+                  "suffix": {
+                    "type": "string",
+                    "description": "After each value, such as % or M."
+                  },
+                  "highlight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "One label to draw in the accent, the rest quieter."
+                  }
+                },
+                "required": [
+                  "labels",
+                  "series"
+                ],
+                "additionalProperties": false
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A picture's asset id from add_asset."
+              },
+              "image_fit": {
+                "type": "string",
+                "enum": [
+                  "cover",
+                  "contain"
+                ],
+                "description": "cover fills the space, cropping; contain shows it whole."
+              },
+              "image_side": {
+                "type": "string",
+                "enum": [
+                  "full",
+                  "left",
+                  "right"
+                ],
+                "description": "full puts the text over the picture at the bottom; left or right splits the slide."
+              },
+              "caption": {
+                "type": "string",
+                "description": "A short line under a chart, picture or code."
+              },
+              "quote": {
+                "type": "string",
+                "description": "The quotation, without quotation marks."
+              },
+              "attribution": {
+                "type": "string",
+                "description": "Who said it."
+              },
+              "code": {
+                "type": "string",
+                "description": "Source code, shown in the deck's monospaced type with light highlighting."
+              },
+              "language": {
+                "type": "string",
+                "description": "The code's language, shown in its corner."
+              },
+              "html": {
+                "type": "string",
+                "description": "The slide's own markup, on a 1920 by 1080 canvas: the whole slide for custom, added under the layout otherwise. Use the slide's CSS variables, never fixed black or white. Pictures by src=\"asset:<id>\". Nothing loads from the network."
+              },
+              "css": {
+                "type": "string",
+                "description": "CSS for this slide only."
+              },
+              "js": {
+                "type": "string",
+                "description": "Script for this slide, run after its markup in a sandbox with no network. window.slide has is_still (true in thumbnails and the PDF: draw the final frame at once), scheme, color(name) and on_scheme(handler) for redrawing a canvas when the theme changes."
+              },
+              "notes": {
+                "type": "string",
+                "description": "Speaker notes, shown under the slide and never on it."
+              },
+              "transition": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "slide",
+                  "zoom",
+                  "none"
+                ],
+                "description": "How the slide comes in while presenting. fade by default."
+              },
+              "accent": {
+                "type": "boolean",
+                "description": "Draw the slide on the deck's accent color, for a title or a section break."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "slide"
+            ]
+          }
+        },
+        {
+          "name": "move_slide",
+          "description": "Move a slide to another position in its deck.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "slide": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "description": "The slide's id, or its number from 1."
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The slide number it takes, from 1."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "slide",
+              "position"
+            ]
+          }
+        },
+        {
+          "name": "delete_slide",
+          "description": "Delete a slide from a deck.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "slide": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "description": "The slide's id, or its number from 1."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "slide"
+            ]
+          }
+        },
+        {
+          "name": "add_asset",
+          "description": "Keep a picture with a deck, as SVG markup or a data URL of PNG, JPEG, GIF, WebP or AVIF. Large photos are scaled down. Returns the asset id that image and asset:<id> take.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "name": {
+                "type": "string",
+                "description": "What the picture shows."
+              },
+              "svg": {
+                "type": "string",
+                "description": "SVG markup starting with <svg."
+              },
+              "data_url": {
+                "type": "string",
+                "description": "data:image/...;base64,..."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "name"
+            ]
+          }
+        },
+        {
+          "name": "remove_asset",
+          "description": "Remove a picture from a deck. No slide may still show it.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "asset": {
+                "type": "string",
+                "description": "The picture's asset id or name."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "asset"
+            ]
+          },
+          "confirm": true
+        },
+        {
+          "name": "list_groups",
+          "description": "List the groups of decks, with how many decks each holds.",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "create_group",
+          "description": "Make a group in the Slides list, optionally moving decks into it.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "decks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Decks to move in, by id or exact title."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ]
+          }
+        },
+        {
+          "name": "rename_group",
+          "description": "Rename a group.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "description": "A group's id, or its exact name."
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "group",
+              "name"
+            ]
+          }
+        },
+        {
+          "name": "delete_group",
+          "description": "Delete a group; its decks stay in the list, outside any group.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "description": "A group's id, or its exact name."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "group"
+            ]
+          }
+        },
+        {
+          "name": "move_deck",
+          "description": "Move a deck into a group, or out of its group with group null.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "deck": {
+                "type": "string",
+                "description": "The deck's id, or its exact title."
+              },
+              "group": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A group's id or exact name; null for no group."
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Its place among the group's decks, from 1; the end by default."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "deck",
+              "group"
+            ]
+          }
+        }
+      ],
+      "skill": "skill.md"
+    }
+  }
+}
