@@ -1,0 +1,324 @@
+:root {
+    --card: var(--rr-surface);
+    --card-line: color-mix(in srgb, var(--rr-text) 7%, transparent);
+    --card-shadow: 0 1px 2px rgba(20, 24, 40, 0.04), 0 8px 24px rgba(20, 24, 40, 0.05);
+    --field-fill: color-mix(in srgb, var(--rr-text) 4%, transparent);
+    --field-fill-focus: color-mix(in srgb, var(--rr-text) 6%, transparent);
+    --negative: #d6456b;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --panel-shadow: 0 10px 30px rgba(15, 20, 30, 0.14), 0 1px 3px rgba(15, 20, 30, 0.08);
+    --menu-background: color-mix(in srgb, var(--rr-background) 72%, white);
+    --hairline: 0.5px solid var(--rr-separator);
+    --tabular: "tnum" 1, "cv11" 1;
+}
+
+html[data-rr-scheme="dark"] {
+    --card: color-mix(in srgb, var(--rr-surface) 86%, #9aa8ff 2%);
+    --card-line: color-mix(in srgb, var(--rr-text) 9%, transparent);
+    --card-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.28);
+    --negative: #ff7b9c;
+    --panel-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+    --menu-background: color-mix(in srgb, var(--rr-background) 82%, white);
+}
+
+html[data-rr-high-contrast] {
+    --hairline: 1px solid var(--rr-separator);
+}
+
+body {
+    padding: 0;
+    overflow: hidden;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+input,
+textarea {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.icon-holder {
+    display: inline-grid;
+    place-items: center;
+}
+
+.rr-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Icon buttons */
+
+button.icon-button {
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--rr-secondary-text);
+}
+
+button.icon-button:hover {
+    background: var(--rr-hover);
+    color: var(--rr-text);
+}
+
+button.icon-button:active {
+    background: var(--rr-pressed);
+}
+
+button.icon-button.small {
+    width: 22px;
+    height: 22px;
+    padding: 4px;
+}
+
+button.icon-button .icon {
+    stroke-width: 1.8;
+}
+
+/* Toolbar buttons */
+
+button.toolbar-button,
+button.picker-button {
+    gap: 5px;
+    height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--rr-text);
+    font-weight: 500;
+}
+
+button.toolbar-button:hover,
+button.picker-button:hover,
+button.picker-button[aria-expanded="true"] {
+    background: var(--rr-hover);
+}
+
+button.toolbar-button.is-icon-only {
+    width: 26px;
+    padding: 0;
+}
+
+.toolbar-icon,
+.picker-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.toolbar-icon .icon {
+    stroke-width: 2;
+}
+
+.picker-chevron {
+    width: 11px;
+    height: 11px;
+    color: var(--rr-secondary-text);
+}
+
+.picker-chevron .icon {
+    stroke-width: 2.4;
+}
+
+.picker-mark {
+    display: inline-flex;
+    align-items: center;
+}
+
+.picker-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Menus */
+
+.menu {
+    position: fixed;
+    z-index: 300;
+    min-width: 180px;
+    max-width: 280px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    padding: 5px;
+    border-radius: 10px;
+    background: var(--menu-background);
+    box-shadow: var(--panel-shadow), inset 0 0 0 0.5px var(--rr-separator);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+    opacity: 0;
+    transform: scale(0.97) translateY(-3px);
+    transform-origin: top left;
+    transition: opacity 120ms var(--rr-ease), transform 160ms var(--ease-out);
+}
+
+.menu.is-open {
+    opacity: 1;
+    transform: none;
+}
+
+button.menu-item {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 7px;
+    height: 26px;
+    padding: 0 10px 0 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--rr-text);
+    font-weight: 400;
+    text-align: left;
+}
+
+button.menu-item:hover,
+button.menu-item:focus-visible {
+    background: var(--rr-accent);
+    box-shadow: none;
+    color: var(--rr-on-accent);
+}
+
+button.menu-item:active {
+    transform: none;
+}
+
+button.menu-item.is-destructive {
+    color: var(--negative);
+}
+
+button.menu-item.is-destructive:hover,
+button.menu-item.is-destructive:focus-visible {
+    background: var(--negative);
+    color: #ffffff;
+}
+
+.menu-mark {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.menu-mark .icon {
+    stroke-width: 2.6;
+}
+
+.menu-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.menu-icon .icon {
+    stroke-width: 1.8;
+}
+
+.menu-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.menu-separator {
+    height: 0.5px;
+    margin: 5px 8px;
+    background: var(--rr-separator);
+}
+
+/* Sheets */
+
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(10, 12, 20, 0.2);
+    opacity: 0;
+    transition: opacity 180ms var(--rr-ease);
+}
+
+html[data-rr-scheme="dark"] .sheet-backdrop {
+    background: rgba(0, 0, 0, 0.48);
+}
+
+.sheet-backdrop.is-open {
+    opacity: 1;
+}
+
+.sheet {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+    padding: 18px 18px 14px;
+    overflow-y: auto;
+    border-radius: 14px;
+    background: var(--menu-background);
+    box-shadow: var(--panel-shadow), inset 0 0 0 0.5px var(--rr-separator);
+    transform: scale(0.95) translateY(6px);
+    transition: transform 260ms var(--spring);
+}
+
+.sheet-backdrop.is-open .sheet {
+    transform: none;
+}
+
+.sheet-title {
+    margin: 0 0 14px;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.sheet-message {
+    margin: -6px 0 16px;
+    color: var(--rr-secondary-text);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.sheet-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.sheet-buttons button {
+    min-width: 76px;
+}
+
+button.sheet-extra {
+    min-width: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--rr-secondary-text);
+}
+
+button.sheet-extra.is-destructive {
+    color: var(--negative);
+}
+
+button.sheet-extra:hover {
+    background: var(--rr-hover);
+}
+
+.sheet-backdrop.is-destructive button.rr-primary {
+    background: var(--negative);
+    color: #ffffff;
+}
