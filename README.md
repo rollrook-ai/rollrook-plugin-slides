@@ -24,7 +24,7 @@ To build it:
     npm run dev          # the views in a browser, against the SDK's mock host and made-up sample decks
     npm test
     npm run build        # dist/, the plugin folder RollRook loads
-    npm run pack         # rollrook.slides-1.0.0.rrplugin
+    npm run pack         # rollrook.slides-1.0.1.rrplugin
     npm run screenshots  # screenshots/, rendered from the sample decks in a headless browser
 
 It depends on [@rollrook-ai/sdk](https://github.com/rollrook-ai/rollrook-sdk) and its command line. See the SDK's [protocol](https://github.com/rollrook-ai/rollrook-sdk/blob/main/docs/protocol.md) for how views and the assistant's tools work.
