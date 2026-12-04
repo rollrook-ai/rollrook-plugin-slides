@@ -18,7 +18,11 @@ export interface PendingCommand {
  * view; each state it announces is taken, with the changes it has not
  * confirmed yet replayed on top, and a change it refuses is dropped and
  * reported. Making, copying and deleting a deck wait for the background
- * view. The open deck's pictures are read from their files once.
+ * view. The open deck comes whole with each change the background view
+ * announces, or from its file when it is too large to send; a deck read or
+ * sent is taken only when it is newer than the one shown, so the view never
+ * waits on the background view's work. The open deck's pictures are read
+ * from their files once.
  */
 export class SlidesClient {
     private confirmed_library: Library = SlidesModel.empty_library();
@@ -28,7 +32,11 @@ export class SlidesClient {
     private list_pending: PendingCommand[] = [];
     private readonly map_assets = new Map<string, string>();
     private has_library = false;
-    private deck_read = 0;
+    private wanted_deck_id: string | undefined = undefined;
+    private is_refreshing = false;
+    private is_refresh_again = false;
+    private refresh_op_id: string | null = null;
+    private readonly set_reading_assets = new Set<string>();
     private readonly set_listeners = new Set<() => void>();
     private readonly on_refused: (message: string) => void;
 
@@ -84,31 +92,23 @@ export class SlidesClient {
     }
 
     /**
-     * Open a deck, reading its file and its pictures.
+     * Open a deck, reading its file; its pictures follow as they are read.
      *
      * @param deck_id - the deck's id, or undefined to close the open one
      */
     async open(deck_id: string | undefined): Promise<void> {
-        const read = ++this.deck_read;
-        if (deck_id === undefined) {
+        this.wanted_deck_id = deck_id;
+        if (this.confirmed_deck?.id !== deck_id) {
             this.confirmed_deck = undefined;
             this.map_assets.clear();
             this.rebase();
+        }
+        if (deck_id === undefined) {
             return;
         }
         const deck = await SlidesSync.read_deck(deck_id);
-        if (read !== this.deck_read) {
-            return;
-        }
-        if (this.confirmed_deck?.id !== deck_id) {
-            this.map_assets.clear();
-        }
-        this.confirmed_deck = deck;
         if (deck !== undefined) {
-            await this.read_assets(deck);
-        }
-        if (read === this.deck_read) {
-            this.rebase();
+            this.take(deck);
         }
     }
 
@@ -148,32 +148,76 @@ export class SlidesClient {
         this.send({ kind: "deck", deck_id, op: { kind: "add_asset", asset } });
     }
 
-    private async refresh(deck_id: string, op_id: string | null): Promise<void> {
-        const read = ++this.deck_read;
-        const deck = await SlidesSync.read_deck(deck_id);
-        if (deck !== undefined) {
-            await this.read_assets(deck);
+    /**
+     * Show a deck read or announced, when it is the open one and newer than the one shown.
+     *
+     * @param deck - the deck
+     * @returns whether it was taken and shown
+     */
+    private take(deck: Deck): boolean {
+        if (deck.id !== this.wanted_deck_id) {
+            return false;
         }
-        if (read !== this.deck_read || this.confirmed_deck?.id !== deck_id) {
-            return;
+        if (this.confirmed_deck?.id === deck.id && deck.revision <= this.confirmed_deck.revision) {
+            return false;
         }
         this.confirmed_deck = deck;
-        this.confirm(op_id);
         this.rebase();
+        this.read_assets(deck).catch((err: unknown) => console.error(err));
+        return true;
+    }
+
+    /** Read the open deck's file again, one read at a time, once more when a change came during one. */
+    private async refresh(): Promise<void> {
+        if (this.is_refreshing) {
+            this.is_refresh_again = true;
+            return;
+        }
+        this.is_refreshing = true;
+        try {
+            do {
+                this.is_refresh_again = false;
+                const op_id = this.refresh_op_id;
+                const deck_id = this.wanted_deck_id;
+                const deck = deck_id === undefined ? undefined : await SlidesSync.read_deck(deck_id);
+                this.confirm(op_id);
+                if (deck === undefined || !this.take(deck)) {
+                    this.rebase();
+                }
+            } while (this.is_refresh_again);
+        } finally {
+            this.is_refreshing = false;
+        }
     }
 
     private async read_assets(deck: Deck): Promise<void> {
-        for (const asset of deck.list_assets) {
-            if (!this.map_assets.has(asset.id)) {
-                const data_url = await SlidesSync.read_asset(deck.id, asset.id).catch((err: unknown) => {
-                    console.error(err);
-                    return undefined;
-                });
-                if (data_url !== undefined) {
-                    this.map_assets.set(asset.id, data_url);
-                }
-            }
+        const list_missing = deck.list_assets.filter((asset: DeckAsset) => !this.map_assets.has(asset.id) && !this.set_reading_assets.has(asset.id));
+        if (list_missing.length === 0) {
+            return;
         }
+        for (const asset of list_missing) {
+            this.set_reading_assets.add(asset.id);
+        }
+        const list_read = await Promise.all(list_missing.map(async (asset: DeckAsset) => {
+            try {
+                return await SlidesSync.read_asset(deck.id, asset.id);
+            } catch (err: unknown) {
+                console.error(err);
+                return undefined;
+            } finally {
+                this.set_reading_assets.delete(asset.id);
+            }
+        }));
+        if (this.wanted_deck_id !== deck.id) {
+            return;
+        }
+        list_missing.forEach((asset: DeckAsset, index: number) => {
+            const data_url = list_read[index];
+            if (data_url !== undefined) {
+                this.map_assets.set(asset.id, data_url);
+            }
+        });
+        this.notify();
     }
 
     private receive(message: PluginMessage): void {
@@ -195,15 +239,21 @@ export class SlidesClient {
                 this.rebase();
                 break;
             case "deck":
-                if (this.confirmed_deck?.id === sync.deck_id && sync.revision > this.confirmed_deck.revision) {
-                    this.refresh(sync.deck_id, sync.applied_op_id).catch((err: unknown) => console.error(err));
+                if (sync.deck !== null) {
+                    this.confirm(sync.applied_op_id);
+                    if (!this.take(sync.deck)) {
+                        this.rebase();
+                    }
+                } else if (this.wanted_deck_id === sync.deck_id && (this.confirmed_deck === undefined || sync.revision > this.confirmed_deck.revision)) {
+                    this.refresh_op_id = sync.applied_op_id;
+                    this.refresh().catch((err: unknown) => console.error(err));
                 } else {
                     this.confirm(sync.applied_op_id);
                     this.rebase();
                 }
                 break;
             case "deck_removed":
-                if (this.confirmed_deck?.id === sync.deck_id) {
+                if (this.wanted_deck_id === sync.deck_id) {
                     this.confirmed_deck = undefined;
                     this.map_assets.clear();
                     this.rebase();

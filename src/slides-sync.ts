@@ -28,7 +28,7 @@ export type SyncMessage =
     | { type: "hello" }
     | { type: "command"; op_id: string; command: StoreCommand }
     | { type: "library"; library: Library; applied_op_id: string | null }
-    | { type: "deck"; deck_id: string; revision: number; applied_op_id: string | null }
+    | { type: "deck"; deck_id: string; revision: number; applied_op_id: string | null; deck: Deck | null }
     | { type: "deck_removed"; deck_id: string }
     | { type: "refused"; op_id: string; message: string };
 
@@ -45,6 +45,9 @@ export class SlidesSync {
     static readonly DECK_FOLDER = "decks";
 
     static readonly ASSET_FOLDER = "assets";
+
+    /** The largest deck, in characters of JSON, a `deck` message carries whole; a larger one is read from its file. */
+    static readonly MESSAGE_DECK_MAX = 400_000;
 
     /** The storage key of what the page shows. */
     static readonly SHOWN_KEY = "shown";
@@ -77,9 +80,12 @@ export class SlidesSync {
 
     /**
      * @param deck - the deck to keep
+     * @returns the length of the file written, in characters
      */
-    static async write_deck(deck: Deck): Promise<void> {
-        await files.write(SlidesSync.deck_path(deck.id), `${JSON.stringify(deck, null, 1)}\n`);
+    static async write_deck(deck: Deck): Promise<number> {
+        const text = `${JSON.stringify(deck, null, 1)}\n`;
+        await files.write(SlidesSync.deck_path(deck.id), text);
+        return text.length;
     }
 
     /**
@@ -192,7 +198,13 @@ export class SlidesSync {
                     return { type: "library", library: SlidesCodec.library(raw["library"]), applied_op_id: SlidesSync.op_id(raw["applied_op_id"]) };
                 case "deck":
                     return typeof raw["deck_id"] === "string" && typeof raw["revision"] === "number"
-                        ? { type: "deck", deck_id: raw["deck_id"], revision: raw["revision"], applied_op_id: SlidesSync.op_id(raw["applied_op_id"]) }
+                        ? {
+                            type: "deck",
+                            deck_id: raw["deck_id"],
+                            revision: raw["revision"],
+                            applied_op_id: SlidesSync.op_id(raw["applied_op_id"]),
+                            deck: Wire.is_record(raw["deck"]) ? SlidesCodec.deck(raw["deck"]) : null,
+                        }
                         : undefined;
                 case "deck_removed":
                     return typeof raw["deck_id"] === "string" ? { type: "deck_removed", deck_id: raw["deck_id"] } : undefined;

@@ -1,8 +1,10 @@
+import { files } from "@rollrook-ai/sdk";
 import { MockHost } from "@rollrook-ai/sdk/mock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import manifest from "../rollrook-plugin.json";
 import type { Deck } from "../src/deck-model.js";
 import { SlidesModel } from "../src/deck-model.js";
+import { SlidesClient } from "../src/slides-client.js";
 import type { SyncMessage } from "../src/slides-sync.js";
 import { SlidesSync } from "../src/slides-sync.js";
 import { DeckEditor } from "../src/ui/deck-editor.js";
@@ -14,7 +16,7 @@ function announce(message: SyncMessage): void {
 }
 
 function announce_deck(item: Deck): void {
-    announce({ type: "deck", deck_id: item.id, revision: item.revision, applied_op_id: null });
+    announce({ type: "deck", deck_id: item.id, revision: item.revision, applied_op_id: null, deck: item });
 }
 
 async function settle(): Promise<void> {
@@ -60,7 +62,6 @@ describe("the page as the assistant changes the deck it shows", () => {
         for (const notes of ["First notes", "Second notes", ""]) {
             revision += 1;
             const changed = SlidesModel.apply_deck(first, { kind: "set_notes", slide_id: "a", notes }, NOW);
-            await SlidesSync.write_deck({ ...changed, revision });
             announce_deck({ ...changed, revision });
             await settle();
             expect(editor_host.querySelector<HTMLTextAreaElement>(".notes-input")?.value).toBe(notes);
@@ -87,5 +88,41 @@ describe("the page as the assistant changes the deck it shows", () => {
         expect(list_commands.map((message) => message.type === "command" ? message.command : undefined)).toEqual([
             { kind: "deck", deck_id: "d", op: { kind: "set_notes", slide_id: "a", notes: "Typed" } },
         ]);
+    });
+
+    it("takes each deck as it is announced, without waiting on a read, and never an older one", async () => {
+        const client = new SlidesClient(() => undefined);
+        await client.start();
+        await client.open("d");
+        const read = vi.spyOn(files, "read");
+        let latest = first;
+        for (let index = 0; index < 5; index += 1) {
+            latest = SlidesModel.apply_deck(latest, { kind: "add_slide", slide: slide(`n${index}`, `N${index}`), index: latest.list_slides.length }, NOW);
+            announce_deck(latest);
+            expect(client.deck?.list_slides).toHaveLength(latest.list_slides.length);
+        }
+        announce_deck(first);
+        expect(client.deck?.revision).toBe(latest.revision);
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("reads a deck too large to announce once per burst of changes and shows the newest", async () => {
+        const client = new SlidesClient(() => undefined);
+        await client.start();
+        await client.open("d");
+        const read = vi.spyOn(SlidesSync, "read_deck");
+        let latest = first;
+        const list_revisions: number[] = [];
+        for (let index = 0; index < 4; index += 1) {
+            latest = SlidesModel.apply_deck(latest, { kind: "add_slide", slide: slide(`n${index}`, `N${index}`), index: latest.list_slides.length }, NOW);
+            list_revisions.push(latest.revision);
+        }
+        await SlidesSync.write_deck(latest);
+        for (const revision of list_revisions) {
+            announce({ type: "deck", deck_id: "d", revision, applied_op_id: null, deck: null });
+        }
+        await settle();
+        expect(client.deck?.revision).toBe(latest.revision);
+        expect(read.mock.calls.length).toBeLessThanOrEqual(2);
     });
 });

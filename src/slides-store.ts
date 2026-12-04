@@ -193,10 +193,16 @@ export class SlidesStore implements SlidesRepository {
         const previous = this.current.list_entries.find((entry: DeckEntry) => entry.id === deck.id);
         const entry = SlidesModel.entry_of(deck, previous, new_group_id ?? null);
         const library = SlidesModel.apply_library(this.current, { kind: "put_entry", entry }, this.now());
-        await SlidesSync.write_deck(deck);
+        const length = await SlidesSync.write_deck(deck);
         this.map_decks.set(deck.id, deck);
         await this.keep_library(library, null);
-        await SlidesSync.send({ type: "deck", deck_id: deck.id, revision: deck.revision, applied_op_id: op_id });
+        await SlidesSync.send({
+            type: "deck",
+            deck_id: deck.id,
+            revision: deck.revision,
+            applied_op_id: op_id,
+            deck: length <= SlidesSync.MESSAGE_DECK_MAX ? deck : null,
+        });
         return { library, deck };
     }
 
