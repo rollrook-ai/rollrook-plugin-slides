@@ -29,6 +29,14 @@ describe("SlidesModel.apply_deck", () => {
         expect(item.updated_at).toBe(NOW.toISOString());
     });
 
+    it("changes a slide's notes and nothing else of it", () => {
+        const item = deck("d", "Deck", [{ ...slide("a", "A"), html: "<p>kept</p>" }]);
+        const next = SlidesModel.apply_deck(item, { kind: "set_notes", slide_id: "a", notes: "Say this" }, NOW);
+        expect(next.list_slides[0]).toEqual({ ...item.list_slides[0], notes: "Say this" });
+        expect(() => SlidesModel.apply_deck(item, { kind: "set_notes", slide_id: "a", notes: "x".repeat(SlidesModel.NOTES_MAX + 1) }, NOW)).toThrow(SlidesError);
+        expect(() => SlidesModel.apply_deck(item, { kind: "set_notes", slide_id: "gone", notes: "" }, NOW)).toThrow(SlidesError);
+    });
+
     it("leaves the deck it was given unchanged", () => {
         const item = deck("d", "Deck", [slide("a", "A")]);
         SlidesModel.apply_deck(item, { kind: "rename_deck", title: "Other" }, NOW);

@@ -49,6 +49,8 @@ export class DeckEditor {
     private readonly set_visible = new Set<string>();
     private notes_timer: ReturnType<typeof setTimeout> | undefined = undefined;
     private notes_slide_id: string | null = null;
+    private notes_deck_id: string | null = null;
+    private is_notes_edited = false;
     private shown_slide_id: string | null = null;
     private dragging_slide_id: string | null = null;
 
@@ -91,6 +93,7 @@ export class DeckEditor {
         this.notes.maxLength = SlidesModel.NOTES_MAX;
         this.notes.addEventListener("input", () => {
             Dom.fit(this.notes);
+            this.is_notes_edited = true;
             this.notes_changed();
         });
         this.notes.addEventListener("blur", () => this.save_notes());
@@ -167,11 +170,13 @@ export class DeckEditor {
                 this.stage_box.classList.add("is-entering");
                 this.current_thumb()?.scrollIntoView({ block: "nearest", behavior: Dom.is_reduced_motion() ? "auto" : "smooth" });
             }
-            if (this.notes_slide_id !== current.id || document.activeElement !== this.notes) {
+            if (this.notes_slide_id !== current.id || this.notes_deck_id !== deck.id) {
                 this.save_notes();
                 this.notes_slide_id = current.id;
-                this.notes.value = current.notes;
-                Dom.fit(this.notes);
+                this.notes_deck_id = deck.id;
+                this.show_notes(current.notes);
+            } else if (!this.is_notes_edited && this.notes.value !== current.notes) {
+                this.show_notes(current.notes);
             }
             this.counter.textContent = `${this.board.slide_index + 1} of ${deck.list_slides.length}`;
         }
@@ -324,14 +329,26 @@ export class DeckEditor {
         this.notes_timer = setTimeout(() => this.save_notes(), DeckEditor.NOTES_DELAY_MS);
     }
 
+    private show_notes(text: string): void {
+        this.notes.value = text;
+        Dom.fit(this.notes);
+    }
+
+    /** Keep what the user typed in the notes; the notes the deck brings in are never sent back. */
     private save_notes(): void {
         clearTimeout(this.notes_timer);
-        const deck = this.board.deck;
-        const slide = deck?.list_slides.find((candidate: Slide) => candidate.id === this.notes_slide_id);
-        if (deck === undefined || slide === undefined || slide.notes === this.notes.value) {
+        const deck_id = this.notes_deck_id;
+        const slide_id = this.notes_slide_id;
+        if (!this.is_notes_edited || deck_id === null || slide_id === null) {
             return;
         }
-        this.board.client.send({ kind: "deck", deck_id: deck.id, op: { kind: "replace_slide", slide: { ...slide, notes: this.notes.value } } });
+        this.is_notes_edited = false;
+        const deck = this.board.deck;
+        const slide = deck?.id === deck_id ? deck.list_slides.find((candidate: Slide) => candidate.id === slide_id) : undefined;
+        if (deck?.id === deck_id && (slide === undefined || slide.notes === this.notes.value)) {
+            return;
+        }
+        this.board.client.send({ kind: "deck", deck_id, op: { kind: "set_notes", slide_id, notes: this.notes.value } });
     }
 
     private async add_picture(): Promise<void> {

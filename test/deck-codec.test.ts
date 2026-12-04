@@ -64,6 +64,7 @@ describe("SlidesSync", () => {
         const list_commands = [
             { kind: "create_deck", deck: item, group_id: "g" },
             { kind: "deck", deck_id: "d", op: { kind: "move_slide", slide_id: "a", index: 0 } },
+            { kind: "deck", deck_id: "d", op: { kind: "set_notes", slide_id: "a", notes: "Say this" } },
             { kind: "library", op: { kind: "move_deck", deck_id: "d", group_id: null, index: 2 } },
             { kind: "duplicate_deck", deck_id: "d", new_deck_id: "e" },
             { kind: "delete_deck", deck_id: "d" },

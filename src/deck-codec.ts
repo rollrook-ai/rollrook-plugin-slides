@@ -198,6 +198,8 @@ export class SlidesCodec {
                 return { kind: "add_slide", slide: SlidesCodec.slide(record["slide"]), index: SlidesCodec.number(record, "index", 0) };
             case "replace_slide":
                 return { kind: "replace_slide", slide: SlidesCodec.slide(record["slide"]) };
+            case "set_notes":
+                return { kind: "set_notes", slide_id: SlidesCodec.string(record, "slide_id"), notes: SlidesCodec.string(record, "notes") };
             case "move_slide":
                 return { kind: "move_slide", slide_id: SlidesCodec.string(record, "slide_id"), index: SlidesCodec.number(record, "index", 0) };
             case "delete_slide":

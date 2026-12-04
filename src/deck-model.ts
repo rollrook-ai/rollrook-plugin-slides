@@ -164,6 +164,7 @@ export type DeckOp =
     | { kind: "set_theme"; accent?: AccentName; typeface?: TypefaceName; css?: string }
     | { kind: "add_slide"; slide: Slide; index: number }
     | { kind: "replace_slide"; slide: Slide }
+    | { kind: "set_notes"; slide_id: string; notes: string }
     | { kind: "move_slide"; slide_id: string; index: number }
     | { kind: "delete_slide"; slide_id: string }
     | { kind: "add_asset"; asset: DeckAsset }
@@ -378,6 +379,13 @@ export class SlidesModel {
                 const index = SlidesModel.slide_index(next, op.slide.id);
                 SlidesModel.check_image(next, op.slide);
                 next.list_slides[index] = structuredClone(op.slide);
+                break;
+            }
+            case "set_notes": {
+                const target = next.list_slides[SlidesModel.slide_index(next, op.slide_id)];
+                if (target !== undefined) {
+                    target.notes = SlidesModel.limit(op.notes, SlidesModel.NOTES_MAX, "the notes");
+                }
                 break;
             }
             case "move_slide": {
