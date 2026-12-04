@@ -87,7 +87,7 @@ ${Array.from({ length: 22 }, (_value: unknown, index: number) => `<path d="M-50 
     private static review(at: Date): Deck {
         const deck = DemoData.deck("d-review", "Q3 business review", at, [
             DemoData.slide("s-r1", { layout: "title", title: "Q3 business review", subtitle: "Larkspur Analytics · October", notes: "Open with the headline: we beat plan for the third quarter running." }),
-            DemoData.slide("s-r2", { layout: "big_number", title: "Net revenue retention", number: "128%", label: "Customers grew their spend faster than ever", body: "Up from 117% a year ago, led by the enterprise tier." }),
+            DemoData.slide("s-r2", { layout: "bullets", title: "Net revenue retention reached 128%", list_bullets: ["Up from 117% a year ago", "Led by the enterprise tier", "Customers grew their spend faster than ever"] }),
             DemoData.slide("s-r3", {
                 layout: "chart",
                 title: "Revenue by quarter",
@@ -117,7 +117,7 @@ ${Array.from({ length: 22 }, (_value: unknown, index: number) => `<path d="M-50 
             DemoData.slide("s-r7", { layout: "quote", quote: "We replaced three dashboards with one, and the whole team actually opens it.", attribution: "Head of operations, a logistics customer" }),
             DemoData.slide("s-r8", { layout: "bullets", title: "Q4 priorities", list_bullets: ["Ship the mobile app to every customer", "Bring partner revenue to 10% of new bookings", "Cut first response time under two hours", "Hire the second platform team"], transition: "slide" }),
         ]);
-        deck.theme = { accent: "iris", typeface: "sans", css: "" };
+        deck.theme = { accent: "ink", typeface: "sans", css: "" };
         return deck;
     }
 

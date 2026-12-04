@@ -171,7 +171,7 @@ export class SlideDocument {
             : `<ul class="bullets">${list_bullets.map((bullet: string) => `<li ${attributes("bullet")}>${SlideText.inline(bullet)}</li>`).join("")}</ul>`);
         switch (slide.layout) {
             case "title":
-                return `<div class="title-block"><div ${attributes("rule")}></div>${field("h1", "title", slide.title)}${field("p", "subtitle", slide.subtitle)}${paragraphs("body", slide.body)}</div>`;
+                return `<div class="title-block">${field("h1", "title", slide.title)}${field("p", "subtitle", slide.subtitle)}${paragraphs("body", slide.body)}</div>`;
             case "section":
                 return `<div class="section-block">${field("p", "kicker", slide.label)}${field("h1", "title", slide.title)}${field("p", "subtitle", slide.subtitle)}</div>`;
             case "bullets":
@@ -266,17 +266,15 @@ h2.title { font-size: 72px; }
 .bullets li::before { content: ""; position: absolute; left: 4px; top: 0.5em; width: 18px; height: 18px; margin-top: -9px; border-radius: 6px; background: var(--slide-accent); }
 .layout-title { justify-content: center; }
 .title-block { max-width: 1500px; }
-.title-block .rule { width: 96px; height: 12px; margin-bottom: 52px; border-radius: 6px; background: var(--slide-accent); }
 .title-block .body { margin-top: 44px; max-width: 1200px; }
 .layout-section { justify-content: flex-end; padding-bottom: 160px; }
 .layout-section h1.title { font-size: 128px; }
-.section-block { max-width: 1560px; border-left: 12px solid var(--slide-accent); padding-left: 64px; }
+.section-block { max-width: 1560px; }
 .columns { flex: 1; min-height: 0; display: grid; gap: 72px; }
 .columns.count-1 { grid-template-columns: 1fr; }
 .columns.count-2 { grid-template-columns: 1fr 1fr; }
 .columns.count-3 { grid-template-columns: 1fr 1fr 1fr; gap: 56px; }
-.column { display: flex; flex-direction: column; gap: 26px; padding-top: 34px; border-top: 4px solid var(--slide-line); }
-.column:first-child { border-top-color: var(--slide-accent); }
+.column { display: flex; flex-direction: column; gap: 26px; padding-top: 34px; border-top: 2px solid var(--slide-line); }
 .column-heading { font-size: 46px; font-weight: 680; letter-spacing: -0.015em; line-height: 1.15; }
 .column .bullets li { font-size: 36px; padding-left: 46px; }
 .column .bullets li::before { width: 14px; height: 14px; margin-top: -7px; border-radius: 5px; }

@@ -270,7 +270,7 @@ export class SlidesModel {
      */
     static default_theme(): DeckTheme {
         return {
-            accent: "iris",
+            accent: "ink",
             typeface: "sans",
             css: "",
         };

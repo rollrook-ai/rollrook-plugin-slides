@@ -128,7 +128,7 @@
                   "rose",
                   "plum"
                 ],
-                "description": "The deck's accent; each has a tone for the light and the dark theme. ink is plain black or white."
+                "description": "The deck's accent; each has a tone for the light and the dark theme. ink, plain black or white, is the default and suits almost every deck; take another only when the source material uses that colour."
               },
               "typeface": {
                 "type": "string",
@@ -163,7 +163,7 @@
                         "code",
                         "custom"
                       ],
-                      "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
+                      "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body; a one-figure poster, rarely right. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
                     },
                     "title": {
                       "type": "string",
@@ -361,7 +361,7 @@
                     },
                     "accent": {
                       "type": "boolean",
-                      "description": "Draw the slide on the deck's accent color, for a title or a section break."
+                      "description": "Draw the slide on the deck's accent colour. Rarely right: slides read best on the plain background."
                     }
                   },
                   "additionalProperties": false
@@ -415,7 +415,7 @@
                   "rose",
                   "plum"
                 ],
-                "description": "The deck's accent; each has a tone for the light and the dark theme. ink is plain black or white."
+                "description": "The deck's accent; each has a tone for the light and the dark theme. ink, plain black or white, is the default and suits almost every deck; take another only when the source material uses that colour."
               },
               "typeface": {
                 "type": "string",
@@ -521,7 +521,7 @@
                       "code",
                       "custom"
                     ],
-                    "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
+                    "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body; a one-figure poster, rarely right. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
                   },
                   "title": {
                     "type": "string",
@@ -719,7 +719,7 @@
                   },
                   "accent": {
                     "type": "boolean",
-                    "description": "Draw the slide on the deck's accent color, for a title or a section break."
+                    "description": "Draw the slide on the deck's accent colour. Rarely right: slides read best on the plain background."
                   }
                 },
                 "additionalProperties": false
@@ -763,7 +763,7 @@
                   "code",
                   "custom"
                 ],
-                "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
+                "description": "How the slide is drawn. title: title, subtitle, body. section: label (a kicker), title, subtitle. bullets: title, subtitle, body, bullets. two_column: title, subtitle, columns. big_number: title (a kicker), number, label, body; a one-figure poster, rarely right. chart: title, subtitle, chart, caption. image: image, image_side, image_fit, title, subtitle, body, bullets, caption. quote: quote, attribution. code: title, subtitle, code, language, caption. custom: html, css and js only. Defaults to bullets, or custom when html is given."
               },
               "title": {
                 "type": "string",
@@ -961,7 +961,7 @@
               },
               "accent": {
                 "type": "boolean",
-                "description": "Draw the slide on the deck's accent color, for a title or a section break."
+                "description": "Draw the slide on the deck's accent colour. Rarely right: slides read best on the plain background."
               }
             },
             "additionalProperties": false,
