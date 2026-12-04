@@ -1,5 +1,6 @@
 import type { DeckTheme, Slide, SlideColumn } from "./deck-model.js";
 import { SlideChart } from "./slide-chart.js";
+import { SlideKeys } from "./slide-keys.js";
 import { SlideText } from "./slide-text.js";
 import type { Scheme } from "./slide-theme.js";
 import { SlideTheme } from "./slide-theme.js";
@@ -43,6 +44,9 @@ export class SlideDocument {
 
     /** The message the page sends a slide's frame when RollRook's theme changes. */
     static readonly SCHEME_MESSAGE = "rollrook-slides-scheme";
+
+    /** The message a slide's frame sends the page with a key that moves through the deck, pressed while the frame has the focus. */
+    static readonly KEY_MESSAGE = "rollrook-slides-key";
 
     static readonly ASSET_PATTERN = /asset:([A-Za-z0-9_-]+)/g;
 
@@ -216,6 +220,14 @@ addEventListener("message", (event) => {
   for (const handler of list_scheme_handlers) {
     try { handler(data.scheme); } catch (err) { console.error(err); }
   }
+});
+const list_forwarded_keys = ${JSON.stringify(SlideKeys.LIST_FORWARDED_KEYS)};
+addEventListener("keydown", (event) => {
+  const target = event.target;
+  if (target instanceof HTMLElement && (target.isContentEditable || ${JSON.stringify([...SlideKeys.SET_TYPING_TAGS])}.includes(target.tagName))) return;
+  if (event.defaultPrevented || !list_forwarded_keys.includes(event.key)) return;
+  event.preventDefault();
+  parent.postMessage({ type: "${SlideDocument.KEY_MESSAGE}", key: event.key, is_meta: event.metaKey, is_ctrl: event.ctrlKey, is_alt: event.altKey }, "*");
 });
 window.slide = Object.freeze({
   is_still: ${is_still ? "true" : "false"},

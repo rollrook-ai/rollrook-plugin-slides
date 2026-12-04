@@ -2,6 +2,7 @@ import { ui } from "@rollrook-ai/sdk";
 import { AssetImage } from "../asset-image.js";
 import type { AccentName, DeckAsset, Slide, TypefaceName } from "../deck-model.js";
 import { SlidesModel } from "../deck-model.js";
+import { SlideKeys } from "../slide-keys.js";
 import { SlideTheme } from "../slide-theme.js";
 import { Dom } from "./dom.js";
 import { Icons } from "./icons.js";
@@ -432,22 +433,33 @@ export class DeckEditor {
     }
 
     private key(event: KeyboardEvent): void {
-        const target = event.target;
-        if (this.board.is_presenting || (target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA"))) {
+        if (this.board.is_presenting || SlideKeys.is_typing_target(event.target)) {
             return;
         }
         if (document.querySelector(".menu, .sheet-backdrop") !== null) {
             return;
         }
-        if (event.key === "ArrowDown" || event.key === "ArrowRight" || event.key === "PageDown") {
-            event.preventDefault();
-            this.board.step(1);
-        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft" || event.key === "PageUp") {
-            event.preventDefault();
-            this.board.step(-1);
-        } else if (event.key === "Enter" && (event.metaKey || event.altKey)) {
-            event.preventDefault();
-            this.board.present(true);
+        const deck = this.board.deck;
+        const action = SlideKeys.editor(SlideKeys.press_of(event));
+        if (action === undefined || deck === undefined) {
+            return;
+        }
+        event.preventDefault();
+        switch (action.kind) {
+            case "step":
+                this.board.step(action.step);
+                break;
+            case "first":
+                this.board.go_to(0);
+                break;
+            case "last":
+                this.board.go_to(deck.list_slides.length - 1);
+                break;
+            case "present":
+                this.board.present(true);
+                break;
+            default:
+                break;
         }
     }
 }

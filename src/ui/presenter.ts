@@ -1,4 +1,5 @@
 import type { Slide, TransitionName } from "../deck-model.js";
+import { SlideKeys } from "../slide-keys.js";
 import { SlideTheme } from "../slide-theme.js";
 import { Dom } from "./dom.js";
 import { Icons } from "./icons.js";
@@ -15,18 +16,15 @@ export interface PresentedSlide {
 /**
  * Presenting: the deck over the whole page, or the whole screen through the
  * Fullscreen API, a slide at a time. Keys, clicks and the controls move
- * through it; each slide comes in with its transition and plays its
- * entrance; the controls fade after a moment without the pointer moving
- * and take no clicks while hidden.
+ * through it; leaving full screen with Escape, rather than the button or
+ * F, stops presenting. Each slide comes in with its transition and plays
+ * its entrance; the controls fade after a moment without the pointer
+ * moving and take no clicks while hidden.
  */
 export class Presenter {
     static readonly IDLE_MS = 2200;
 
     static readonly TRANSITION_MS = 520;
-
-    static readonly LIST_NEXT_KEYS = ["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n"];
-
-    static readonly LIST_BACK_KEYS = ["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p"];
 
     private readonly board: SlidesBoard;
     private readonly element = Dom.element("div", "presenter");
@@ -42,6 +40,7 @@ export class Presenter {
     private current: PresentedSlide | undefined = undefined;
     private shown_index = -1;
     private is_open = false;
+    private is_leaving_fullscreen = false;
     private idle_timer: ReturnType<typeof setTimeout> | undefined = undefined;
     private readonly on_key = (event: KeyboardEvent): void => this.key(event);
 
@@ -194,6 +193,7 @@ export class Presenter {
 
     private toggle_fullscreen(): void {
         if (document.fullscreenElement === this.element) {
+            this.is_leaving_fullscreen = true;
             document.exitFullscreen().catch(() => undefined);
         } else if (document.fullscreenEnabled) {
             this.element.requestFullscreen().catch(() => undefined);
@@ -206,6 +206,11 @@ export class Presenter {
         this.full_button.innerHTML = is_full ? Icons.MINIMIZE : Icons.MAXIMIZE;
         this.full_button.title = is_full ? "Leave full screen" : "Full screen";
         this.full_button.setAttribute("aria-label", this.full_button.title);
+        const is_asked = this.is_leaving_fullscreen;
+        this.is_leaving_fullscreen = false;
+        if (!is_full && !is_asked && this.is_open) {
+            this.board.present(false);
+        }
     }
 
     private wake(): void {
@@ -215,26 +220,31 @@ export class Presenter {
     }
 
     private key(event: KeyboardEvent): void {
-        if (event.metaKey || event.ctrlKey) {
-            return;
-        }
         const deck = this.board.deck;
-        if (Presenter.LIST_NEXT_KEYS.includes(event.key)) {
-            this.board.step(1);
-        } else if (Presenter.LIST_BACK_KEYS.includes(event.key)) {
-            this.board.step(-1);
-        } else if (event.key === "Home") {
-            this.board.go_to(0);
-        } else if (event.key === "End" && deck !== undefined) {
-            this.board.go_to(deck.list_slides.length - 1);
-        } else if (event.key === "f" || event.key === "F") {
-            this.toggle_fullscreen();
-        } else if (event.key === "Escape") {
-            this.board.present(false);
-        } else {
+        const action = SlideKeys.presenter(SlideKeys.press_of(event));
+        if (action === undefined || deck === undefined) {
             return;
         }
         event.preventDefault();
         event.stopPropagation();
+        switch (action.kind) {
+            case "step":
+                this.board.step(action.step);
+                break;
+            case "first":
+                this.board.go_to(0);
+                break;
+            case "last":
+                this.board.go_to(deck.list_slides.length - 1);
+                break;
+            case "fullscreen":
+                this.toggle_fullscreen();
+                break;
+            case "stop":
+                this.board.present(false);
+                break;
+            default:
+                break;
+        }
     }
 }

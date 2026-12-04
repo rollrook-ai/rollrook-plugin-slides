@@ -1,13 +1,16 @@
 import type { DeckTheme, Slide } from "../deck-model.js";
 import { SlideDocument } from "../slide-document.js";
 import type { SlidePageOptions } from "../slide-document.js";
+import { SlideKeys } from "../slide-keys.js";
 import type { Scheme } from "../slide-theme.js";
 
 /**
  * One slide shown in a sandboxed frame: scripts may run, in an opaque
  * origin, with nothing else allowed. Every frame on the page is told when
  * RollRook's theme changes, so slides switch scheme in place without
- * reloading.
+ * reloading. A key that moves through the deck, pressed while a frame has
+ * the focus, comes back from the frame and is sent on from its element, so
+ * the page's key handling sees it as its own.
  */
 export class SlideFrame {
     private static readonly set_frames = new Set<SlideFrame>();
@@ -39,6 +42,11 @@ export class SlideFrame {
     /** The scheme slides are drawn in. */
     static get scheme(): Scheme {
         return SlideFrame.current_scheme;
+    }
+
+    /** Take the keys slides' frames pass on: only from a frame of this page, and only the keys frames pass. */
+    static forward_keys(): void {
+        window.addEventListener("message", (event: MessageEvent) => SlideFrame.forward(event));
     }
 
     /**
@@ -81,6 +89,22 @@ export class SlideFrame {
     release(): void {
         SlideFrame.set_frames.delete(this);
         this.element.remove();
+    }
+
+    private static forward(event: MessageEvent): void {
+        const press = SlideKeys.forwarded(event.data, SlideDocument.KEY_MESSAGE);
+        if (press === undefined || event.source === null) {
+            return;
+        }
+        const frame = [...SlideFrame.set_frames].find((candidate: SlideFrame) => candidate.element.contentWindow === event.source);
+        frame?.element.dispatchEvent(new KeyboardEvent("keydown", {
+            key: press.key,
+            metaKey: press.is_meta,
+            ctrlKey: press.is_ctrl,
+            altKey: press.is_alt,
+            bubbles: true,
+            cancelable: true,
+        }));
     }
 
     private tell_scheme(): void {

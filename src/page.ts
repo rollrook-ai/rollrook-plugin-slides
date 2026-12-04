@@ -30,6 +30,7 @@ class SlidesPage {
     async start(): Promise<void> {
         theme.follow();
         SlideFrame.follow_scheme(SlidesPage.scheme());
+        SlideFrame.forward_keys();
         const board = this.board;
         const list = new DeckList(board, Dom.by_id("decks"));
         const editor = new DeckEditor(board, Dom.by_id("editor"), () => this.export_pdf());
